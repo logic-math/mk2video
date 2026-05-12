@@ -1,0 +1,49 @@
+{
+  "version": "1.0",
+  "created_at": "2026-05-12T23:39:37.648836+08:00",
+  "updated_at": "2026-05-12T23:39:37.649252+08:00",
+  "tasks": [
+    {
+      "task_id": "task1",
+      "task_name": "开发 `duration-check` Python CLI 工具",
+      "status": "done",
+      "dependencies": [],
+      "attempts": 0,
+      "created_at": "2026-05-12T23:39:37.648836+08:00",
+      "updated_at": "2026-05-12T23:39:37.649252+08:00"
+    },
+    {
+      "task_id": "task2",
+      "task_name": "实现 `mk2video` skill 核心：Markdown 解析 + TTS 全量生成",
+      "status": "pending",
+      "dependencies": [
+        "task1"
+      ],
+      "attempts": 0,
+      "created_at": "2026-05-12T23:39:37.648836+08:00",
+      "updated_at": "2026-05-12T23:39:37.648836+08:00"
+    },
+    {
+      "task_id": "task3",
+      "task_name": "实现 `mk2video` skill 核心：HTML+GSAP 生成 + 音画同步验证 + 渲染",
+      "status": "pending",
+      "dependencies": [
+        "task2"
+      ],
+      "attempts": 0,
+      "created_at": "2026-05-12T23:39:37.648836+08:00",
+      "updated_at": "2026-05-12T23:39:37.648836+08:00"
+    },
+    {
+      "task_id": "task4",
+      "task_name": "实现 `mk2video` skill：局部修改迭代流程",
+      "status": "pending",
+      "dependencies": [
+        "task3"
+      ],
+      "attempts": 0,
+      "created_at": "2026-05-12T23:39:37.648836+08:00",
+      "updated_at": "2026-05-12T23:39:37.648836+08:00"
+    }
+  ]
+}
