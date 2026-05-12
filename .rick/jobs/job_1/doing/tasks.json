@@ -22,6 +22,7 @@
         "task1"
       ],
       "attempts": 0,
+      "commit_hash": "313a9cc5d9f8a7e0350b9edb7b4cb2c723cb8d9b",
       "created_at": "2026-05-12T23:39:37.648836+08:00",
       "updated_at": "2026-05-12T23:43:40.299513+08:00"
     },
