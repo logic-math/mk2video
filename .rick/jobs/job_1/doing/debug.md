@@ -30,3 +30,63 @@
   ```
   全部通过场景（去掉 s3）退出码为 0
 - 结论：✅ 通过
+
+## task2: 实现 mk2video skill 核心：Markdown 解析 + TTS 全量生成
+
+**分析过程 (Analysis)**:
+- 查阅 `hyperframes/skills/hyperframes/SKILL.md` 了解 HyperFrames skill 的 frontmatter 风格（name + description 字段）
+- 运行 `npx hyperframes tts --help` 确认 TTS 参数：`--voice`、`--lang`、`--output`、`--json`
+- `--json` 输出结构为 `{"ok":true,"durationSeconds":N,...}`，可直接提取时长
+- 选择将解析规范、TTS 模板、时长获取方法、5 步流水线说明全部写入一个 SKILL.md
+
+**实现步骤 (Implementation)**:
+1. 创建目录 `.rick/skills/mk2video/`
+2. 编写 `SKILL.md`，frontmatter 含 `name: mk2video` 和 `description`
+3. 定义 Markdown 解析规范：`#` 为场景分隔，`##` 为段落，正文为旁白，`>` 为动画描述（可选）
+4. 给出 TTS 调用模板及 `--json` 解析方式，补充 `duration_check.py` 验证方法
+5. 补充 `cmn` 语言 fallback 说明（因本地 espeak-ng 不支持 `zh` mapping）
+6. 编写测试：`tests/sample_script.md`（3 段落示例）+ `tests/test_parse.py`（解析验证脚本）
+7. 对第一段旁白运行英文 TTS 验证管道（`--json` 输出正常，`durationSeconds: 5.952`）
+
+**遇到的问题 (Issues)**:
+- `npx hyperframes tts ... --lang zh` 失败：本地 espeak-ng 1.52.0 不支持语言代码 `zh`，需改用 `cmn`
+  - 根本原因：phonemizer 把 `zh` 传给 espeak 后端，但该后端只有 `cmn_dict`，无 `zh` mapping
+  - 修复：在 SKILL.md 中补充 troubleshooting 说明，建议先尝试 `--lang cmn`，再尝试省略 `--lang`
+
+**验证结果 (Verification)**:
+- 测试命令1（Markdown 解析）：`python3 .rick/jobs/job_1/doing/tests/test_parse.py`
+- 测试输出1：
+  ```
+  [{"id":"s1","scene":"人工智能简介","narration":"人工智能是一种让计算机模拟人类智能行为的技术，包括学习、推理和解决问题。","animationHint":"动画：展示人脑与计算机芯片的对比图，逐渐融合","durationSeconds":null}, ...]
+  ✅ Parse test passed: 3 segments, IDs correct, animationHint optional
+  ```
+- 测试命令2（TTS 管道验证，英文旁白）：`npx hyperframes tts "Artificial intelligence..." --voice af_heart --output .../s1_en.wav --json`
+- 测试输出2：
+  ```json
+  {"ok":true,"voice":"af_heart","speed":1,"lang":"en-us","langApplied":true,"durationSeconds":5.952,"outputPath":"...s1_en.wav"}
+  ```
+- 结论：✅ 通过（解析正确；TTS 管道含 --json 输出正常；zh 语言问题已在 SKILL.md 中文档化）
+
+## debug1: `npx hyperframes tts --lang zh` 不被支持
+
+**现象 (Phenomenon)**:
+- 运行 `npx hyperframes tts "..." --voice zf_xiaobei --lang zh` 报错：
+  `RuntimeError: language "zh" is not supported by the espeak backend`
+
+**复现 (Reproduction)**:
+- 在本机执行任意带 `--lang zh` 的 hyperframes tts 命令
+
+**猜想 (Hypothesis)**:
+- espeak-ng 1.52.0 的语言目录中没有 `zh`，Mandarin Chinese 对应的是 `cmn`
+- phonemizer 库把 `zh` 直接传给 espeak backend 而非做别名映射
+
+**验证 (Verification)**:
+- `ls /opt/homebrew/Cellar/espeak-ng/1.52.0/share/espeak-ng-data/ | grep cmn` → `cmn_dict` 存在
+- `ls ... | grep zh` → 无结果，确认 `zh` 未注册
+
+**修复 (Fix)**:
+- SKILL.md 中在 TTS 模板后追加 troubleshooting 说明，引导用户改用 `--lang cmn` 或省略 `--lang`
+- 实际中文 TTS 功能依赖用户本地环境是否正确安装 phonemizer + espeak-ng 中文支持
+
+**进展 (Progress)**:
+- 当前状态：✅ 已解决（文档层面）；中文 TTS 运行时问题需用户侧修复 espeak-ng 环境

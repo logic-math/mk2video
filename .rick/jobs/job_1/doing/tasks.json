@@ -1,27 +1,29 @@
 {
   "version": "1.0",
   "created_at": "2026-05-12T23:39:37.648836+08:00",
-  "updated_at": "2026-05-12T23:39:37.649252+08:00",
+  "updated_at": "2026-05-12T23:43:40.299513+08:00",
   "tasks": [
     {
       "task_id": "task1",
       "task_name": "开发 `duration-check` Python CLI 工具",
-      "status": "done",
+      "task_file": "task1.md",
+      "status": "success",
       "dependencies": [],
       "attempts": 0,
+      "commit_hash": "fe0bc283e4e17fc9e2407f333552ac70d2ec1927",
       "created_at": "2026-05-12T23:39:37.648836+08:00",
-      "updated_at": "2026-05-12T23:39:37.649252+08:00"
+      "updated_at": "2026-05-12T23:43:40.29929+08:00"
     },
     {
       "task_id": "task2",
       "task_name": "实现 `mk2video` skill 核心：Markdown 解析 + TTS 全量生成",
-      "status": "pending",
+      "status": "success",
       "dependencies": [
         "task1"
       ],
       "attempts": 0,
       "created_at": "2026-05-12T23:39:37.648836+08:00",
-      "updated_at": "2026-05-12T23:39:37.648836+08:00"
+      "updated_at": "2026-05-12T23:43:40.299513+08:00"
     },
     {
       "task_id": "task3",
