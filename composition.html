@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #0d1117;
+      }
+      .scene-content {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        padding: 120px 160px;
+        gap: 32px;
+      }
+      .seg-title {
+        font-size: 72px;
+        color: #ffffff;
+        font-family: system-ui, sans-serif;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+      .seg-narration {
+        font-size: 36px;
+        color: #8b949e;
+        font-family: system-ui, sans-serif;
+        font-weight: 400;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="1.941"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- Segment s1: 人工智能简介 (duration = actual TTS length of audio/s1.wav) -->
+      <section
+        id="segment-s1"
+        class="clip"
+        data-segment-id="s1"
+        data-start="0"
+        data-duration="1.941"
+        data-track-index="1"
+        style="position: absolute; width: 1920px; height: 1080px;"
+      >
+        <audio
+          id="audio-s1"
+          class="clip"
+          src="audio/s1.wav"
+          data-start="0"
+          data-track-index="2"
+        ></audio>
+        <div class="scene-content">
+          <div class="seg-title" id="s1-title">人工智能简介</div>
+          <div class="seg-narration" id="s1-narration">
+            人工智能是一种让计算机模拟人类智能行为的技术，包括学习、推理和解决问题。
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.from("#s1-title",     { opacity: 0, y: 40, duration: 0.4, ease: "power3.out" }, 0);
+      tl.from("#s1-narration", { opacity: 0, y: 20, duration: 0.4, ease: "power3.out" }, 0.15);
+      window.__timelines["main"] = tl;
+      window.__hfGSAP = tl;
+    </script>
+  </body>
+</html>

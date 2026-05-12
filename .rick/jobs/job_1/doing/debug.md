@@ -115,3 +115,32 @@
 
 **进展 (Progress)**:
 - 当前状态：✅ 已解决；`python3 .rick/jobs/job_1/doing/tests/task2.py` 输出 `{"pass": true, "errors": []}`
+
+## task3: 实现 mk2video skill 核心：HTML+GSAP 生成 + 音画同步验证 + 渲染
+
+**分析过程 (Analysis)**:
+- 查阅 `hyperframes/skills/hyperframes-cli/SKILL.md`，确认 `npx hyperframes lint/render` 接受的是**项目目录**而非单个 HTML 文件
+- task3.py 测试脚本原始版本将 `composition.html` 文件路径直接传给 lint/render，会报 "Not a directory" 错误
+- `audio/s1.wav` 由 task2 英文 TTS 产出，时长 1.941s（仅一个段落）
+- 选择用 `npx hyperframes init video --non-interactive --skip-skills` 创建规范项目目录 `video/`，同时在根目录保留 `composition.html`（供 `duration_check.py` 和 HTML 解析测试使用）
+
+**实现步骤 (Implementation)**:
+1. 运行 `npx hyperframes init video --non-interactive --skip-skills` 创建 `video/` 项目
+2. 编辑 `video/index.html`：添加 segment s1（`data-segment-id="s1"`, `data-start="0"`, `data-duration="1.941"`），GSAP 动画注册到 `window.__timelines["main"]` 和 `window.__hfGSAP`
+3. 将 `video/index.html` 复制到根目录 `composition.html`，将 audio src 从 `../audio/s1.wav` 改为 `audio/s1.wav`
+4. 更新 `task3.py` 测试脚本：lint/render 改用 `video/` 目录；修复 lint 输出中 "0 errors" 被误判为有错的 false positive（改用正则 `\b0 error` 排除）
+5. 扩展 `SKILL.md`：补充 Step 3（HTML 模板结构、`data-start` 计算规则、GSAP 约束）、Step 4（`duration_check.py` 调用及 FAIL 处理）、Step 5（render 命令和产出路径）
+
+**遇到的问题 (Issues)**:
+- `npx hyperframes lint/render` 接受目录而非文件，task3.py 传文件路径会报 "Not a directory"（exit 非0）
+  - 修复：将测试脚本改用 `video/` 目录调用
+- lint 输出 `"◇  0 errors, 0 warnings"` 包含 "error" 子串，测试中 `"error" in combined` 触发误判
+  - 修复：改用正则 `\berror\b` + `\b0 error` 排除零错误的正常输出行
+
+**验证结果 (Verification)**:
+- 测试命令：`python3 .rick/jobs/job_1/doing/tests/task3.py`
+- 测试输出：
+  ```
+  {"pass": true, "errors": []}
+  ```
+- 结论：✅ 通过（duration-check PASS；hyperframes lint 0 errors；hyperframes render 产出 output.mp4）

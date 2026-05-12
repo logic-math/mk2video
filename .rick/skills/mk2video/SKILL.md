@@ -12,7 +12,7 @@ Transform a Markdown lecture script into a professional MP4 course video in five
 4. Render to MP4 with `npx hyperframes render`
 5. (Incremental) Re-generate only changed segments without re-running TTS
 
-This skill covers **Steps 1–2** (first-generation pipeline).
+This skill covers the **full first-generation pipeline (Steps 1–5)**.
 
 ---
 
@@ -186,11 +186,176 @@ After each TTS call, update the segment's `durationSeconds` field with the actua
 |---|---|---|
 | 1 | Parse Markdown → paragraph list | `segments[]` with `narration`, `animationHint`, `durationSeconds: null` |
 | 2 | Run TTS for every segment | `audio/sN.wav` files; `durationSeconds` filled in |
-| 3 | Author HyperFrames HTML with GSAP | `composition.html` with `data-duration` matching TTS durations |
-| 4 | Render to MP4 | `npx hyperframes render composition.html --output output.mp4` |
-| 5 | Incremental update | Re-run Step 3 only for changed segments; re-render; skip TTS |
+| 3 | Author HyperFrames HTML with GSAP | `video/index.html` + `composition.html` with `data-duration` matching TTS durations |
+| 4 | Validate audio/video sync | `python3 .rick/tools/duration_check.py` exits 0 |
+| 5 | Render to MP4 | `npx hyperframes render video/ --output output.mp4` |
 
-For Steps 3–5, see the `hyperframes` and `hyperframes-cli` skills installed via `npx skills add heygen-com/hyperframes`.
+---
+
+## Step 3 — Author HyperFrames HTML with GSAP
+
+### Project structure
+
+Scaffold the video composition project once:
+
+```bash
+npx hyperframes init video --non-interactive --skip-skills
+```
+
+This creates `video/` with `index.html`, `hyperframes.json`, and `package.json`.
+
+Also create `composition.html` at the project root (a copy of `video/index.html` with the audio
+`src` path adjusted to `audio/sN.wav` instead of `../audio/sN.wav`). This file is used by
+`duration_check.py` and the test harness.
+
+### HTML template structure
+
+Each Markdown segment becomes one `<section>` element. The root `<div>` wraps all segments and
+sets the total composition duration equal to the **sum of all segment durations**.
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      /* ... design styles ... */
+    </style>
+  </head>
+  <body>
+    <!-- Root composition clip — data-duration = sum of all segments -->
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="TOTAL_DURATION"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- Segment sN -->
+      <section
+        id="segment-sN"
+        class="clip"
+        data-segment-id="sN"
+        data-start="CUMULATIVE_START"
+        data-duration="SEGMENT_DURATION"
+        data-track-index="1"
+        style="position: absolute; width: 1920px; height: 1080px;"
+      >
+        <audio
+          id="audio-sN"
+          class="clip"
+          src="../audio/sN.wav"
+          data-start="CUMULATIVE_START"
+          data-track-index="2"
+        ></audio>
+        <!-- Segment content -->
+      </section>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      /* Per-segment GSAP entrances — see GSAP constraints below */
+      window.__timelines["main"] = tl;
+      window.__hfGSAP = tl;
+    </script>
+  </body>
+</html>
+```
+
+### `data-start` calculation
+
+`data-start` for each segment is the **cumulative sum of all preceding segment durations**:
+
+| Segment | `data-duration` | `data-start` |
+|---|---|---|
+| s1 | d1 | 0 |
+| s2 | d2 | d1 |
+| s3 | d3 | d1 + d2 |
+| sN | dN | d1 + d2 + … + d(N-1) |
+
+Total composition duration = d1 + d2 + … + dN.
+
+All duration values must match the actual TTS audio lengths (filled in from Step 2
+`durationSeconds`). Truncate to 3 decimal places.
+
+### GSAP animation constraints
+
+- Register the timeline as **paused**: `gsap.timeline({ paused: true })`
+- Register on both `window.__timelines["main"]` and `window.__hfGSAP`
+- Total GSAP tween time within a segment **must not exceed** that segment's `data-duration`
+- Use `gsap.from()` for entrances and `gsap.to()` for exits
+- Tween positions use the segment's `data-start` as the timeline offset:
+
+```js
+const tl = gsap.timeline({ paused: true });
+// s1 starts at 0s
+tl.from("#s1-title",     { opacity: 0, y: 40, duration: 0.4, ease: "power3.out" }, 0);
+tl.from("#s1-narration", { opacity: 0, y: 20, duration: 0.4, ease: "power3.out" }, 0.15);
+// s2 starts at d1 (e.g. 1.941s)
+tl.from("#s2-title",     { opacity: 0, y: 40, duration: 0.4, ease: "power3.out" }, 1.941);
+// ...
+window.__timelines["main"] = tl;
+window.__hfGSAP = tl;
+```
+
+---
+
+## Step 4 — Validate Audio/Video Sync with `duration-check`
+
+After authoring the HTML, verify that every `data-duration` matches its actual `.wav` file:
+
+```bash
+python3 .rick/tools/duration_check.py --html composition.html --audio-dir audio/
+```
+
+- Exit code **0**: all segments PASS (deviation ≤ 200 ms) — proceed to Step 5.
+- Exit code **1**: one or more FAIL — correct the segment's `data-duration` in both
+  `video/index.html` and `composition.html`, then re-run until exit code is 0.
+
+The tool reports a table:
+
+```
+Segment  Status  Expected(s)  Actual(s)  Deviation(ms)
+------------------------------------------------------
+s1       PASS    1.941        1.941      0.3
+s2       FAIL    3.000        3.184      184.0
+```
+
+For a FAIL, update `data-duration` for that segment to the `Actual(s)` value shown, and
+recalculate `data-start` for all subsequent segments.
+
+---
+
+## Step 5 — Render to MP4
+
+Once `duration_check.py` exits 0, render the final video:
+
+```bash
+npx hyperframes render video/ --output output.mp4
+```
+
+The MP4 is written to `output.mp4` in the project root.
+
+Optional flags:
+- `--fps 30` (default) — frame rate
+- `--quality standard` (default) — `draft` for fast previews, `high` for final export
+- `--quiet` — suppress verbose output
+
+### Incremental re-render (single segment update)
+
+When only one segment's animation needs changing:
+
+1. Edit the segment's `<section>` and GSAP tweens in `video/index.html` and `composition.html`
+2. Re-run `duration_check.py` — if you changed `data-duration`, re-verify sync
+3. Re-run `npx hyperframes render video/ --output output.mp4`
+
+Do **not** re-run TTS unless the narration text changed.
+
+---
 
 ---
 
@@ -210,3 +375,18 @@ After Step 2:
 - [ ] `audio/s1.wav` … `audio/sN.wav` all exist
 - [ ] All `durationSeconds` are positive floats
 - [ ] Re-run any failed TTS calls before proceeding
+
+After Step 3:
+- [ ] `video/index.html` has one `<section data-segment-id="sN">` per segment
+- [ ] Every segment's `data-start` equals the sum of all preceding `data-duration` values
+- [ ] Root `data-duration` equals the sum of all segment durations
+- [ ] GSAP timeline registered on `window.__timelines["main"]` and `window.__hfGSAP`
+- [ ] `composition.html` at project root is a copy with audio paths adjusted to `audio/sN.wav`
+
+After Step 4 (`duration_check.py`):
+- [ ] Exit code 0 — all segments PASS (deviation ≤ 200 ms)
+
+After Step 5 (`render`):
+- [ ] `npx hyperframes lint video/` reports 0 errors
+- [ ] `npx hyperframes render video/ --output output.mp4` exits 0
+- [ ] `output.mp4` exists at project root
