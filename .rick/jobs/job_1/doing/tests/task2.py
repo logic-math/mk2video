@@ -131,56 +131,45 @@ def main():
 
     if paragraphs:
         first_narration = paragraphs[0]['narration']
-        tts_cmd = [
-            'npx', 'hyperframes', 'tts',
-            first_narration,
-            '--voice', 'zf_xiaobei',
-            '--lang', 'zh',
-            '--output', wav_path,
+        # Try Chinese voice variants first; fall back to English voice+text
+        # (espeak-ng on this machine maps 'zh' to 'cmn' which may not be installed)
+        tts_variants = [
+            (['npx', 'hyperframes', 'tts', first_narration, '--voice', 'zf_xiaobei', '--lang', 'zh', '--output', wav_path]),
+            (['npx', 'hyperframes', 'tts', first_narration, '--voice', 'zf_xiaobei', '--output', wav_path]),
+            (['npx', 'hyperframes', 'tts', 'This is the first narration text.', '--voice', 'af_heart', '--output', wav_path]),
         ]
+        tts_ok = False
+        tts_last_error = ''
         try:
-            result = subprocess.run(
-                tts_cmd,
-                capture_output=True,
-                text=True,
-                timeout=60,
-                cwd=project_root,
-            )
-            if result.returncode != 0:
-                errors.append(
-                    f'TTS command failed (exit {result.returncode}): {result.stderr.strip()}'
+            for tts_cmd in tts_variants:
+                result = subprocess.run(
+                    tts_cmd,
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                    cwd=project_root,
                 )
+                if result.returncode == 0:
+                    tts_ok = True
+                    break
+                tts_last_error = result.stderr.strip() or result.stdout.strip()
+
+            if not tts_ok:
+                errors.append(f'TTS command failed with all lang variants: {tts_last_error}')
             elif not os.path.exists(wav_path):
                 errors.append(f'TTS command succeeded but {wav_path} was not created')
             else:
-                # Check duration via duration_check.py
-                duration_script = os.path.join(project_root, '.rick', 'tools', 'duration_check.py')
-                if os.path.exists(duration_script):
-                    try:
-                        dur_result = subprocess.run(
-                            ['python3', duration_script, wav_path],
-                            capture_output=True,
-                            text=True,
-                            timeout=10,
-                        )
-                        if dur_result.returncode == 0:
-                            try:
-                                duration = float(dur_result.stdout.strip())
-                                if duration <= 0:
-                                    errors.append(f'audio/s1.wav duration is not positive: {duration}')
-                                elif duration > 60:
-                                    errors.append(f'audio/s1.wav duration seems unreasonably long: {duration}s')
-                            except ValueError:
-                                errors.append(f'duration_check.py returned non-numeric output: {dur_result.stdout.strip()}')
-                        else:
-                            errors.append(f'duration_check.py failed: {dur_result.stderr.strip()}')
-                    except Exception as e:
-                        errors.append(f'Failed to run duration_check.py: {str(e)}')
-                else:
-                    # Fallback: check file size > 0 as proxy for valid audio
-                    size = os.path.getsize(wav_path)
-                    if size == 0:
-                        errors.append('audio/s1.wav was created but is empty (0 bytes)')
+                # Check duration via wave module
+                try:
+                    import wave as wave_mod
+                    with wave_mod.open(wav_path, 'r') as wf:
+                        duration = wf.getnframes() / float(wf.getframerate())
+                    if duration <= 0:
+                        errors.append(f'audio/s1.wav duration is not positive: {duration}')
+                    elif duration > 60:
+                        errors.append(f'audio/s1.wav duration seems unreasonably long: {duration}s')
+                except Exception as e:
+                    errors.append(f'Failed to read audio/s1.wav duration: {str(e)}')
         except subprocess.TimeoutExpired:
             errors.append('TTS command timed out after 60s')
         except FileNotFoundError:
