@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "created_at": "2026-05-12T23:39:37.648836+08:00",
-  "updated_at": "2026-05-13T00:04:35.166683+08:00",
+  "updated_at": "2026-05-13T00:09:44.725641+08:00",
   "tasks": [
     {
       "task_id": "task1",
@@ -43,14 +43,15 @@
     {
       "task_id": "task4",
       "task_name": "实现 `mk2video` skill：局部修改迭代流程",
+      "task_file": "task4.md",
       "status": "success",
       "dependencies": [
         "task3"
       ],
       "attempts": 0,
-      "commit_hash": "6df487b",
+      "commit_hash": "0bac4361fb155d7b98087e86f7ad9a1e8e607776",
       "created_at": "2026-05-12T23:39:37.648836+08:00",
-      "updated_at": "2026-05-13T00:10:00.000000+08:00"
+      "updated_at": "2026-05-13T00:09:44.7256+08:00"
     }
   ]
 }
