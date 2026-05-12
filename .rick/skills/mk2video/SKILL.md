@@ -1,6 +1,6 @@
 ---
 name: mk2video
-description: Convert a Markdown lecture script into a synchronized MP4 video. Use when asked to turn a Markdown file into a video, generate TTS audio from narration, create HyperFrames HTML with GSAP animations, or render a final MP4. Covers Markdown parsing, TTS generation, HTML composition authoring, and the full first-generation + incremental-update pipeline.
+description: Convert a Markdown lecture script into a synchronized MP4 video, or iteratively refine an existing video by updating only the changed segment's animation without re-running TTS. Use when asked to turn a Markdown file into a video (first-generation pipeline: parse → TTS → HTML+GSAP → render), or when a user reports that a specific segment's animation is wrong and needs partial modification (incremental update: edit only that segment's <section> + GSAP tweens, keep data-duration unchanged, revalidate sync, re-render).
 ---
 
 # mk2video
@@ -356,6 +356,76 @@ When only one segment's animation needs changing:
 Do **not** re-run TTS unless the narration text changed.
 
 ---
+
+---
+
+## Incremental Update — Partial Modification Workflow
+
+Use this workflow when the user identifies a problem with a **specific segment's animation** after
+the first-generation pipeline has already run (audio files exist, `data-duration` values are fixed).
+
+### Golden rule
+
+> **Do not re-run TTS** during a partial modification. The `data-duration` for every segment is
+> determined by the actual audio length, which was set in Step 2 and must not change.
+> Changing `data-duration` would break audio/video sync for all downstream segments.
+
+### When to use this workflow
+
+- User says "the animation for segment 3 is too busy / too slow / wrong"
+- User says "the text entrance in sN looks bad, redo it"
+- Any request to change visual content for one or a few segments while keeping the narration unchanged
+
+### Step-by-step
+
+1. **Identify the problem segment**
+   - Map the user's description to the segment ID (e.g., "the third slide" → `s3`, `id="segment-s3"`)
+   - Confirm `data-duration` for that segment — record it before making any changes
+
+2. **Edit only that segment's `<section>` content and GSAP tweens**
+   - In `video/index.html`: modify the HTML content inside `<section id="segment-sN">` and update
+     the GSAP tweens for that segment's ID
+   - In `composition.html`: apply the same changes (keep `data-duration` and `data-start` values
+     **identical** to `video/index.html`)
+   - **Hard constraint: do not re-run TTS, do not change `data-duration` for any segment**
+
+3. **Run `duration-check` to verify sync is still intact**
+   ```bash
+   python3 .rick/tools/duration_check.py --html composition.html --audio-dir audio/
+   ```
+   - Exit code 0 → sync is intact, proceed to step 4
+   - Exit code 1 → you accidentally changed a `data-duration` value; revert and fix
+
+4. **Re-render the video**
+   ```bash
+   npx hyperframes render video/ --output output.mp4
+   ```
+
+### What must NOT change during partial modification
+
+| Attribute | Must stay unchanged | Why |
+|---|---|---|
+| `data-duration` on any `<section>` | ✅ must not change | Set by TTS in Step 2; changing breaks sync |
+| `data-start` on any `<section>` | ✅ must not change | Derived from preceding durations |
+| `data-duration` on root `<div>` | ✅ must not change | Sum of all segment durations |
+| Audio `.wav` files | ✅ do not re-run TTS | Already recorded; re-running wastes time and may change duration |
+
+### What CAN change during partial modification
+
+- HTML content inside `<section>` tags (text, images, SVG, DOM structure)
+- GSAP tweens targeting elements inside the modified segment
+- CSS styles for elements inside the modified segment
+
+### Example: replacing a fade-in with a slide-in for s2
+
+```js
+// Before (in the timeline script block):
+tl.from("#s2-title", { opacity: 0, duration: 0.4 }, 1.941);
+
+// After — slide in from left, same timeline offset, same segment boundary:
+tl.from("#s2-title", { opacity: 0, x: -60, duration: 0.5, ease: "power2.out" }, 1.941);
+// Note: tween duration (0.5s) must still fit within s2's data-duration
+```
 
 ---
 

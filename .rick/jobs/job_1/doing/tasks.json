@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "created_at": "2026-05-12T23:39:37.648836+08:00",
-  "updated_at": "2026-05-12T23:54:58.530937+08:00",
+  "updated_at": "2026-05-13T00:04:35.166683+08:00",
   "tasks": [
     {
       "task_id": "task1",
@@ -30,25 +30,26 @@
     {
       "task_id": "task3",
       "task_name": "实现 `mk2video` skill 核心：HTML+GSAP 生成 + 音画同步验证 + 渲染",
+      "task_file": "task3.md",
       "status": "success",
       "dependencies": [
         "task2"
       ],
       "attempts": 0,
-      "commit_hash": "523f6e8600d98da23bc939d2ef575f773f4f97dd",
+      "commit_hash": "91da288b92621d19c6d8758fe90e4c1dc11d734c",
       "created_at": "2026-05-12T23:39:37.648836+08:00",
-      "updated_at": "2026-05-13T00:30:00.000000+08:00"
+      "updated_at": "2026-05-13T00:04:35.165724+08:00"
     },
     {
       "task_id": "task4",
       "task_name": "实现 `mk2video` skill：局部修改迭代流程",
-      "status": "pending",
+      "status": "running",
       "dependencies": [
         "task3"
       ],
       "attempts": 0,
       "created_at": "2026-05-12T23:39:37.648836+08:00",
-      "updated_at": "2026-05-12T23:39:37.648836+08:00"
+      "updated_at": "2026-05-13T00:04:35.166683+08:00"
     }
   ]
 }

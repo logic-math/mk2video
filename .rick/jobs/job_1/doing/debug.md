@@ -144,3 +144,29 @@
   {"pass": true, "errors": []}
   ```
 - 结论：✅ 通过（duration-check PASS；hyperframes lint 0 errors；hyperframes render 产出 output.mp4）
+
+## task4: 实现 mk2video skill：局部修改迭代流程
+
+**分析过程 (Analysis)**:
+- 阅读现有 `SKILL.md`，发现已有 Step 5 末尾有一段简短的"Incremental re-render"说明，但缺乏完整的局部修改工作流
+- 审查 `task4.py` 测试脚本：需检测 `do not re-run TTS` 约束关键词、`gsap-patterns.md` 需含 5+ 个 heading 且有代码块、局部修改后 duration-check 仍 PASS
+- 选择：在 SKILL.md 新增独立的 `Incremental Update` 章节（含 golden rule、步骤、约束表、示例），同时升级 frontmatter `description` 以覆盖迭代修改触发场景
+- 选择：`gsap-patterns.md` 提供 7 个模式，每个含可直接复用的 JS 片段，覆盖淡入、图表、代码、图片、列表、分栏、数字计数等常用场景
+
+**实现步骤 (Implementation)**:
+1. 更新 SKILL.md frontmatter `description`：明确描述首次生成和局部修改两种触发场景
+2. 在 SKILL.md 末尾 Quick-Reference Checklist 之前新增 `Incremental Update — Partial Modification Workflow` 章节
+3. 章节内容包含：黄金规则（禁止重跑 TTS + `do not re-run TTS` 约束）、触发场景说明、4 步操作流程、约束对照表、JS 示例
+4. 创建 `.rick/skills/mk2video/references/` 目录
+5. 编写 `gsap-patterns.md`：7 个模式（文字淡入、图表出现、代码高亮、图片缩放、列表逐条、两栏滑入、数字计数），每个含完整代码片段和使用场景说明
+
+**遇到的问题 (Issues)**:
+- 无
+
+**验证结果 (Verification)**:
+- 测试命令：`python3 .rick/jobs/job_1/doing/tests/task4.py`
+- 测试输出：
+  ```
+  {"pass": true, "errors": []}
+  ```
+- 结论：✅ 通过（SKILL.md frontmatter 格式正确；gsap-patterns.md 含 7 个模式和代码块；局部修改后 duration-check PASS；hyperframes lint 验证 GSAP pattern 无报错）
