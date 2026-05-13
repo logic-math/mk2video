@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""
-duration-check: Validate HTML data-duration attributes against actual TTS audio file lengths.
-Exits 0 if all segments pass (deviation <=200ms), exits 1 if any segment fails.
-"""
+# Description: Validate HyperFrames HTML data-duration attributes against actual TTS audio file lengths.
+
 import argparse
 import sys
 import os
@@ -15,7 +13,7 @@ TOLERANCE_MS = 200
 class DurationParser(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.segments = []  # list of (segment_id, duration_seconds)
+        self.segments = []
 
     def handle_starttag(self, tag, attrs):
         attrs_dict = dict(attrs)
@@ -29,7 +27,6 @@ class DurationParser(HTMLParser):
 
 
 def get_audio_duration(filepath):
-    # Try soundfile first, fall back to wave
     try:
         import soundfile as sf
         info = sf.info(filepath)
@@ -39,9 +36,7 @@ def get_audio_duration(filepath):
 
     import wave
     with wave.open(filepath, "r") as wf:
-        frames = wf.getnframes()
-        rate = wf.getframerate()
-        return frames / float(rate)
+        return wf.getnframes() / float(wf.getframerate())
 
 
 def find_audio_file(audio_dir, segment_id):
@@ -52,56 +47,42 @@ def find_audio_file(audio_dir, segment_id):
     return None
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description="Check HyperFrames HTML data-duration values against actual TTS audio lengths."
-    )
-    parser.add_argument("--html", required=True, help="Path to the HyperFrames index.html file")
-    parser.add_argument("--audio-dir", required=True, help="Directory containing TTS audio files")
-    args = parser.parse_args()
-
-    if not os.path.isfile(args.html):
-        print(f"ERROR: HTML file not found: {args.html}", file=sys.stderr)
-        sys.exit(2)
-    if not os.path.isdir(args.audio_dir):
-        print(f"ERROR: Audio directory not found: {args.audio_dir}", file=sys.stderr)
-        sys.exit(2)
-
-    with open(args.html, "r", encoding="utf-8") as f:
+def run_check(html_path, audio_dir):
+    with open(html_path, "r", encoding="utf-8") as f:
         html_content = f.read()
 
-    duration_parser = DurationParser()
-    duration_parser.feed(html_content)
-    segments = duration_parser.segments
+    dp = DurationParser()
+    dp.feed(html_content)
+    segments = dp.segments
 
     if not segments:
-        print("WARNING: No segments with data-segment-id + data-duration found in HTML.")
-        sys.exit(0)
+        return True, []
 
     all_pass = True
     results = []
 
-    for seg_id, expected_duration in segments:
-        audio_file = find_audio_file(args.audio_dir, seg_id)
+    for seg_id, expected in segments:
+        audio_file = find_audio_file(audio_dir, seg_id)
         if audio_file is None:
-            results.append((seg_id, "MISSING", expected_duration, None, None))
+            results.append((seg_id, "MISSING", expected, None, None))
             all_pass = False
             continue
-
         try:
-            actual_duration = get_audio_duration(audio_file)
+            actual = get_audio_duration(audio_file)
         except Exception as e:
-            results.append((seg_id, "ERROR", expected_duration, None, str(e)))
+            results.append((seg_id, "ERROR", expected, None, str(e)))
             all_pass = False
             continue
-
-        deviation_ms = abs(actual_duration - expected_duration) * 1000
+        deviation_ms = abs(actual - expected) * 1000
         status = "PASS" if deviation_ms <= TOLERANCE_MS else "FAIL"
         if status == "FAIL":
             all_pass = False
-        results.append((seg_id, status, expected_duration, actual_duration, deviation_ms))
+        results.append((seg_id, status, expected, actual, deviation_ms))
 
-    # Print report
+    return all_pass, results
+
+
+def print_report(results):
     print(f"{'Segment':<20} {'Status':<8} {'Expected(s)':<14} {'Actual(s)':<12} {'Deviation(ms)'}")
     print("-" * 70)
     for row in results:
@@ -113,6 +94,75 @@ def main():
         else:
             print(f"{seg_id:<20} {status:<8} {expected:<14.3f} {actual:<12.3f} {deviation:.1f}")
 
+
+def run_builtin_tests():
+    import tempfile
+    import wave
+    import struct
+
+    def make_wav(path, duration_s, sample_rate=44100):
+        n_frames = int(duration_s * sample_rate)
+        with wave.open(path, "w") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sample_rate)
+            wf.writeframes(struct.pack(f"<{n_frames}h", *([0] * n_frames)))
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        html_path = os.path.join(tmpdir, "test.html")
+        audio_dir = tmpdir
+
+        make_wav(os.path.join(tmpdir, "s1.wav"), 2.5)
+        make_wav(os.path.join(tmpdir, "s2.wav"), 3.0)
+        make_wav(os.path.join(tmpdir, "s3.wav"), 2.35)
+
+        with open(html_path, "w") as f:
+            f.write("""<html><body>
+<section data-segment-id="s1" data-duration="2.5"></section>
+<section data-segment-id="s2" data-duration="3.0"></section>
+<section data-segment-id="s3" data-duration="2.0"></section>
+</body></html>""")
+
+        all_pass, results = run_check(html_path, audio_dir)
+        statuses = {r[0]: r[1] for r in results}
+        assert statuses["s1"] == "PASS", "s1 should PASS"
+        assert statuses["s2"] == "PASS", "s2 should PASS"
+        assert statuses["s3"] == "FAIL", "s3 should FAIL (350ms deviation)"
+        assert not all_pass, "overall should FAIL"
+
+        print('{"pass": true, "errors": []}')
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Check HyperFrames HTML data-duration values against actual TTS audio lengths."
+    )
+    parser.add_argument("--html", help="Path to the HyperFrames index.html file")
+    parser.add_argument("--audio-dir", help="Directory containing TTS audio files")
+    parser.add_argument("--test", action="store_true", help="Run built-in tests")
+    args = parser.parse_args()
+
+    if args.test:
+        run_builtin_tests()
+        return
+
+    if not args.html or not args.audio_dir:
+        parser.error("--html and --audio-dir are required")
+
+    if not os.path.isfile(args.html):
+        print(f"ERROR: HTML file not found: {args.html}", file=sys.stderr)
+        sys.exit(2)
+    if not os.path.isdir(args.audio_dir):
+        print(f"ERROR: Audio directory not found: {args.audio_dir}", file=sys.stderr)
+        sys.exit(2)
+
+    all_pass, results = run_check(args.html, args.audio_dir)
+
+    if not results:
+        print("WARNING: No segments with data-segment-id + data-duration found in HTML.")
+        sys.exit(0)
+
+    print_report(results)
     sys.exit(0 if all_pass else 1)
 
 
