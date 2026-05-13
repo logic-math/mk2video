@@ -10,7 +10,16 @@
 ### 首次生成流程
 
 1. **解析 Markdown**: 以 `##` 为段落边界，提取 `narration`（正文）和 `animationHint`（`>` blockquote），构建 segments 数组，id 从 `s1` 顺序递增
-2. **生成 TTS 音频**: 对每段运行 `npx hyperframes tts "<narration>" --voice zf_xiaobei --output audio/sN.wav --json`，从 JSON 输出提取 `durationSeconds`，串行执行
+2. **生成 TTS 音频**:
+   - **中文（推荐）**: 用 edge-tts，质量远优于 kokoro 中文 voice：
+     ```bash
+     python3 -m edge_tts --voice zh-CN-YunyangNeural --text "<narration>" --write-media audio/sN.mp3
+     ffmpeg -y -i audio/sN.mp3 -ar 24000 -ac 1 audio/sN.wav
+     python3 -c "import wave; f=wave.open('audio/sN.wav'); print(f.getnframes()/f.getframerate())"
+     ```
+   - **英文**: `npx hyperframes tts "<narration>" --voice af_heart --output audio/sN.wav --json`
+   - **kokoro 中文（离线 fallback）**: 需先 patch `~/.cache/hyperframes/tts/synth-v2.py`（见 wiki/chinese_tts_guide.md），再用 `--voice zf_xiaobei`
+   - 串行执行，记录每段实际时长
 3. **创建 HyperFrames 项目**: 运行 `npx hyperframes init video --non-interactive --skip-skills`
 4. **创作 HTML + GSAP**: 在 `video/index.html` 中为每段生成 `<section data-segment-id="sN" data-start="..." data-duration="...">`，`data-start` = 前序时长累加，`data-duration` = TTS 实际时长；GSAP timeline 注册 `window.__timelines["main"]` 和 `window.__hfGSAP`；同步生成根目录 `composition.html`（audio src 改为 `audio/sN.wav`）
 5. **验证同步**: 调用 `tools/duration_check.py --html composition.html --audio-dir audio/`，exit 1 时修正对应 `data-duration` 并重新计算后续 `data-start`，循环直至 exit 0

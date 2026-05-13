@@ -17,11 +17,13 @@ APPROVED: true
 
 ## 问题与教训
 
-### 问题1: `--lang zh` 不被 espeak-ng 支持
+### 问题1: `zf_xiaobei` 中文 TTS 输出乱码
 
-**根本原因**: espeak-ng 1.52.0 的 Mandarin Chinese 代码是 `cmn`，无 `zh` mapping；phonemizer 将 `zh` 直传 espeak backend 导致 RuntimeError
-**解决方案**: SKILL.md 中补充 troubleshooting 说明，建议依次尝试 `--lang cmn` → 省略 `--lang`
-**经验教训**: TTS 语言代码与 espeak-ng 后端 mapping 不一致，skill 需要在文档层给出多级 fallback 路径
+**根本原因**: kokoro-onnx 的中文 voice (`zf_xiaobei`) 依赖 phonemizer → espeak 做 g2p，而 espeak 的普通话音素转换质量极差，输出几乎不可辨认
+**解决方案（两层）**:
+1. 修改 `~/.cache/hyperframes/tts/synth-v2.py`：检测 `lang=="zh"` 时改用 misaki (`pypinyin + jieba`) 做 g2p，将音素串以 `is_phonemes=True` 传入 kokoro，绕过 espeak
+2. 最终改用 **edge-tts `zh-CN-YunyangNeural`**（微软神经网络 TTS）替代 kokoro 中文，质量远优于本地模型
+**经验教训**: kokoro-onnx 中文 voice 必须搭配 misaki g2p 才可用；对音质要求高的中文场景，edge-tts 是无需 API key 的最优免费方案
 
 ### 问题2: `npx hyperframes lint/render` 接受目录而非文件
 
@@ -47,5 +49,6 @@ APPROVED: true
 
 - [x] wiki/mk2video_pipeline.md - mk2video 完整流水线运行原理
 - [x] wiki/hyperframes_cli_usage.md - HyperFrames CLI 使用约束与常见陷阱
+- [x] wiki/chinese_tts_guide.md - 中文 TTS 方案选型与 kokoro 修复方法（新增）
 - [x] tools/duration_check.py - 已有（与 .rick/tools/ 同步）
-- [x] skills/mk2video_workflow.md - mk2video 首次生成 + 局部修改 skill 摘要
+- [x] skills/mk2video_workflow.md - mk2video 首次生成 + 局部修改 skill 摘要（已更新中文 TTS 方案）
