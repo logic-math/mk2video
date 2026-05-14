@@ -1,27 +1,30 @@
 {
   "version": "1.0",
   "created_at": "2026-05-14T14:15:54.439503+08:00",
-  "updated_at": "2026-05-14T14:15:54.440108+08:00",
+  "updated_at": "2026-05-14T14:18:27.686837+08:00",
   "tasks": [
     {
       "task_id": "task1",
       "task_name": "搭建 skills/mk2video/ 目录骨架",
-      "status": "done",
+      "task_file": "task1.md",
+      "status": "success",
       "dependencies": [],
       "attempts": 0,
+      "commit_hash": "26f7857efe180db96a9469af36f5118a65f92fce",
       "created_at": "2026-05-14T14:15:54.439503+08:00",
-      "updated_at": "2026-05-14T14:15:54.440107+08:00"
+      "updated_at": "2026-05-14T14:18:27.686498+08:00"
     },
     {
       "task_id": "task2",
       "task_name": "编写双平台兼容的 SKILL.md 主索引",
-      "status": "pending",
+      "status": "success",
       "dependencies": [
         "task1"
       ],
       "attempts": 0,
+      "commit_hash": "98e2065",
       "created_at": "2026-05-14T14:15:54.439503+08:00",
-      "updated_at": "2026-05-14T14:15:54.439503+08:00"
+      "updated_at": "2026-05-14T14:18:27.686837+08:00"
     },
     {
       "task_id": "task3",
