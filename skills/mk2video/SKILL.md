@@ -16,9 +16,11 @@ mk2video 将 Markdown 讲稿转化为带同步音频的 MP4 视频，使用 Hype
 
 ## 首次生成流程
 
-1. **解析 Markdown**: 以 `##` 为段落边界，提取 `narration`（正文）和 `animationHint`（`>` blockquote），构建 segments 数组，id 从 `s1` 顺序递增
+1. **确认工作目录**: 向用户提议一个工作目录（默认为讲稿同级目录下的同名文件夹，如 `slides/my-talk/`），等待用户确认后再执行后续任何步骤
 
-2. **生成 TTS 音频**: 串行执行，记录每段实际时长。优先使用 edge-tts（中文质量最优）：
+2. **解析 Markdown**: 以 `##` 为段落边界，提取 `narration`（正文）和 `animationHint`（`>` blockquote），构建 segments 数组，id 从 `s1` 顺序递增
+
+3. **生成 TTS 音频**: 串行执行，记录每段实际时长。优先使用 edge-tts（中文质量最优）：
    ```bash
    python3 -m edge_tts --voice zh-CN-YunyangNeural --text "<narration>" --write-media audio/sN.mp3
    ffmpeg -y -i audio/sN.mp3 -ar 24000 -ac 1 audio/sN.wav
@@ -27,11 +29,11 @@ mk2video 将 Markdown 讲稿转化为带同步音频的 MP4 视频，使用 Hype
    英文备选：`npx hyperframes tts "<narration>" --voice af_heart --output audio/sN.wav --json`
    中文离线 fallback（kokoro）：见 [references/chinese_tts.md](references/chinese_tts.md)
 
-3. **创建 HyperFrames 项目**: `npx hyperframes init video --non-interactive --skip-skills`
+4. **创建 HyperFrames 项目**: `npx hyperframes init video --non-interactive --skip-skills`
 
-4. **创作 HTML + GSAP**: 在 `video/index.html` 中为每段生成 `<section data-segment-id="sN" data-start="..." data-duration="...">`，`data-start` = 前序时长累加，`data-duration` = TTS 实际时长；GSAP timeline 注册 `window.__timelines["main"]` 和 `window.__hfGSAP`；同步生成根目录 `composition.html`（audio src 改为 `audio/sN.wav`）
+5. **创作 HTML + GSAP**: 在 `video/index.html` 中为每段生成 `<section data-segment-id="sN" data-start="..." data-duration="...">`，`data-start` = 前序时长累加，`data-duration` = TTS 实际时长；GSAP timeline 注册 `window.__timelines["main"]` 和 `window.__hfGSAP`；同步生成根目录 `composition.html`（audio src 改为 `audio/sN.wav`）
 
-5. **验证同步并渲染**:
+6. **验证同步并渲染**:
    ```bash
    python3 scripts/duration_check.py --html composition.html --audio-dir audio/
    # exit 1 时修正对应 data-duration 并重新计算后续 data-start，循环直至 exit 0
