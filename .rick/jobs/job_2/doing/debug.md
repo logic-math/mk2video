@@ -1,3 +1,34 @@
+## task3: 编写 install.sh 安装脚本
+
+**分析过程 (Analysis)**:
+- 确认 `skills/mk2video/` 目录已存在（task1/task2 完成）
+- 检测逻辑：`which claude 2>/dev/null` + `[ -d ~/.claude ]`，二者满足其一即视为已安装
+- 幂等策略：检查 symlink 是否已存在且 `readlink` 值等于 SKILL_DIR，是则打印"已安装"跳过，否则先 `rm` 再 `ln -s`
+
+**实现步骤 (Implementation)**:
+1. 写入 `skills/mk2video/install.sh`（bash，set -euo pipefail）
+2. 检测 Claude Code（`which claude` 或 `~/.claude` 目录存在）
+3. 检测 Codex CLI（`which codex` 或 `~/.codex` 目录存在）
+4. 两者均未检测到时打印 ✗ 并 exit 1
+5. 对每个检测到的平台调用 `install_symlink`，幂等创建 `~/.claude/skills/mk2video` symlink
+6. `chmod +x` 赋予可执行权限
+
+**遇到的问题 (Issues)**:
+- 无
+
+**验证结果 (Verification)**:
+- 测试命令：`ls -la skills/mk2video/install.sh && bash -n skills/mk2video/install.sh && HOME=/tmp/test_claude_install bash skills/mk2video/install.sh && ls -la /tmp/test_claude_install/.claude/skills/mk2video && HOME=/tmp/test_claude_install bash skills/mk2video/install.sh && bash skills/mk2video/install.sh`
+- 测试输出：
+  ```
+  -rwxr-xr-x  install.sh  (含 x 权限)
+  syntax OK
+  ✓ 已创建 symlink: /tmp/test_claude_install/.claude/skills/mk2video -> .../skills/mk2video
+  lrwxr-xr-x  /tmp/test_claude_install/.claude/skills/mk2video => .../skills/mk2video
+  ✓ /tmp/test_claude_install/.claude/skills/mk2video 已安装，跳过  (幂等)
+  ✓ 已创建 symlink: /Users/sunquan/.claude/skills/mk2video -> .../skills/mk2video  (真实环境)
+  ```
+- 结论：✅ 通过
+
 ## task2: 编写双平台兼容的 SKILL.md 主索引
 
 **分析过程 (Analysis)**:
