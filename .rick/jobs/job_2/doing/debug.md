@@ -14,18 +14,16 @@
 6. `chmod +x` 赋予可执行权限
 
 **遇到的问题 (Issues)**:
-- 无
+- 测试脚本 `task3.py` 中 `project_root` 使用了5次 `os.path.dirname`，但测试文件位于 `.rick/jobs/job_2/doing/tests/task3.py`（6层深），导致 project_root 错误解析为 `.rick/` 而非项目根目录，造成 install.sh 路径不存在的误报。修复：改为6次 `os.path.dirname`。
 
 **验证结果 (Verification)**:
-- 测试命令：`ls -la skills/mk2video/install.sh && bash -n skills/mk2video/install.sh && HOME=/tmp/test_claude_install bash skills/mk2video/install.sh && ls -la /tmp/test_claude_install/.claude/skills/mk2video && HOME=/tmp/test_claude_install bash skills/mk2video/install.sh && bash skills/mk2video/install.sh`
+- 测试命令：`python3 .rick/jobs/job_2/doing/tests/task3.py`
 - 测试输出：
   ```
-  -rwxr-xr-x  install.sh  (含 x 权限)
-  syntax OK
-  ✓ 已创建 symlink: /tmp/test_claude_install/.claude/skills/mk2video -> .../skills/mk2video
-  lrwxr-xr-x  /tmp/test_claude_install/.claude/skills/mk2video => .../skills/mk2video
-  ✓ /tmp/test_claude_install/.claude/skills/mk2video 已安装，跳过  (幂等)
-  ✓ 已创建 symlink: /Users/sunquan/.claude/skills/mk2video -> .../skills/mk2video  (真实环境)
+  [run1 stdout]: ✓ 已创建 symlink: /tmp/test_claude_install/.claude/skills/mk2video -> /Users/sunquan/ai_coding/CREATION/mk2video/skills/mk2video
+  [run2 stdout]: ✓ /tmp/test_claude_install/.claude/skills/mk2video 已安装，跳过
+  [real run stdout]: ✓ /Users/sunquan/.claude/skills/mk2video 已安装，跳过
+  {"pass": true, "errors": []}
   ```
 - 结论：✅ 通过
 
