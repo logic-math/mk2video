@@ -5,36 +5,205 @@
     <meta name="viewport" content="width=1920, height=1080" />
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
     <style>
-      * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body {
-        margin: 0;
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { background: #0d1117; font-family: 'Helvetica Neue', Arial, sans-serif; overflow: hidden; }
+
+      .segment {
+        position: absolute;
         width: 1920px;
         height: 1080px;
-        overflow: hidden;
-        background: #0d1117;
-      }
-      .scene-content {
         display: flex;
         flex-direction: column;
         justify-content: center;
+        align-items: center;
+        padding: 80px 120px;
+      }
+
+      .scene-label {
+        position: absolute;
+        top: 48px;
+        left: 80px;
+        font-size: 18px;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: #58a6ff;
+        opacity: 0.7;
+      }
+
+      .main-title {
+        font-size: 64px;
+        font-weight: 700;
+        color: #ffffff;
+        text-align: center;
+        line-height: 1.2;
+        max-width: 1400px;
+      }
+
+      .subtitle {
+        font-size: 28px;
+        color: #8b949e;
+        text-align: center;
+        margin-top: 32px;
+        max-width: 1200px;
+        line-height: 1.6;
+      }
+
+      .timeline-container {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
         width: 100%;
-        height: 100%;
-        padding: 120px 160px;
+        max-width: 1400px;
+      }
+
+      .timeline-item {
+        display: flex;
+        align-items: flex-start;
         gap: 32px;
       }
-      .seg-title {
-        font-size: 72px;
-        color: #ffffff;
-        font-family: system-ui, sans-serif;
+
+      .timeline-year {
+        font-size: 22px;
         font-weight: 700;
-        line-height: 1.2;
+        color: #58a6ff;
+        min-width: 80px;
+        padding-top: 4px;
       }
-      .seg-narration {
-        font-size: 36px;
-        color: #8b949e;
-        font-family: system-ui, sans-serif;
-        font-weight: 400;
+
+      .timeline-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #58a6ff;
+        margin-top: 8px;
+        flex-shrink: 0;
+      }
+
+      .timeline-text {
+        font-size: 22px;
+        color: #c9d1d9;
         line-height: 1.5;
+        flex: 1;
+      }
+
+      .highlight { color: #f0883e; font-weight: 600; }
+
+      .two-col {
+        display: flex;
+        gap: 80px;
+        width: 100%;
+        max-width: 1500px;
+        align-items: flex-start;
+      }
+
+      .col {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .col-title {
+        font-size: 28px;
+        font-weight: 700;
+        border-bottom: 2px solid #21262d;
+        padding-bottom: 16px;
+        margin-bottom: 8px;
+      }
+
+      .col-item {
+        font-size: 21px;
+        color: #c9d1d9;
+        line-height: 1.5;
+        padding-left: 20px;
+        border-left: 3px solid #21262d;
+      }
+
+      .equation {
+        display: flex;
+        align-items: center;
+        gap: 32px;
+        font-size: 52px;
+        font-weight: 700;
+      }
+
+      .eq-term { color: #c9d1d9; }
+      .eq-op { color: #8b949e; }
+      .eq-wrong { color: #f85149; text-decoration: line-through; }
+
+      .cycle-row {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        max-width: 1500px;
+      }
+
+      .cycle-node {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        flex: 1;
+      }
+
+      .cycle-box {
+        background: #161b22;
+        border: 2px solid #30363d;
+        border-radius: 12px;
+        padding: 20px 24px;
+        font-size: 20px;
+        color: #c9d1d9;
+        text-align: center;
+        width: 100%;
+      }
+
+      .cycle-box.operator { border-color: #8b949e; }
+      .cycle-box.builder { border-color: #58a6ff; color: #58a6ff; }
+      .cycle-box.ai { border-color: #f0883e; color: #f0883e; }
+
+      .cycle-year { font-size: 16px; color: #8b949e; }
+      .cycle-arrow { font-size: 32px; color: #30363d; flex-shrink: 0; padding: 0 8px; }
+
+      .perished-survived {
+        display: flex;
+        gap: 80px;
+        width: 100%;
+        max-width: 1400px;
+      }
+
+      .ps-box {
+        flex: 1;
+        padding: 40px;
+        border-radius: 16px;
+      }
+
+      .ps-box.perished {
+        background: rgba(248,81,73,0.08);
+        border: 1px solid rgba(248,81,73,0.3);
+      }
+
+      .ps-box.survived {
+        background: rgba(63,185,80,0.08);
+        border: 1px solid rgba(63,185,80,0.3);
+      }
+
+      .ps-label {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin-bottom: 20px;
+      }
+
+      .ps-box.perished .ps-label { color: #f85149; }
+      .ps-box.survived .ps-label { color: #3fb950; }
+
+      .ps-text { font-size: 24px; color: #c9d1d9; line-height: 1.6; }
+
+      .divider {
+        width: 2px;
+        background: #21262d;
+        align-self: stretch;
       }
     </style>
   </head>
@@ -43,41 +212,226 @@
       id="root"
       data-composition-id="main"
       data-start="0"
-      data-duration="1.941"
+      data-duration="244.848"
       data-width="1920"
       data-height="1080"
     >
-      <!-- Segment s1: 人工智能简介 (duration = actual TTS length of audio/s1.wav) -->
+
+      <!-- s1: 一、在职业存在之前 (0 → 45.056) -->
       <section
         id="segment-s1"
-        class="clip"
+        class="clip segment"
         data-segment-id="s1"
         data-start="0"
-        data-duration="1.941"
+        data-duration="47.16"
         data-track-index="1"
-        style="position: absolute; width: 1920px; height: 1080px;"
+        style="position:absolute; width:1920px; height:1080px;"
       >
-        <audio
-          id="audio-s1"
-          class="clip"
-          src="../audio/s1.wav"
-          data-start="0"
-          data-track-index="2"
-        ></audio>
-        <div class="scene-content">
-          <div class="seg-title" id="s1-title">人工智能简介</div>
-          <div class="seg-narration" id="s1-narration">
-            人工智能是一种让计算机模拟人类智能行为的技术，包括学习、推理和解决问题。
+        <audio id="audio-s1" class="clip" src="../audio/s1.wav"
+               data-start="0" data-duration="47.16" data-track-index="2"></audio>
+
+        <div class="scene-label" id="s1-label">Part I</div>
+        <div class="main-title" id="s1-title">Before the Profession Existed</div>
+        <div class="subtitle" id="s1-sub">Ada Lovelace, 1843 &nbsp;·&nbsp; ENIAC, 1946</div>
+        <div class="perished-survived" id="s1-ps" style="margin-top:64px;">
+          <div class="ps-box perished">
+            <div class="ps-label">Perished</div>
+            <div class="ps-text">The memory of what six women contributed</div>
+          </div>
+          <div class="divider"></div>
+          <div class="ps-box survived">
+            <div class="ps-label">Survived</div>
+            <div class="ps-text">Everything they invented — loops, branches, subroutines</div>
           </div>
         </div>
       </section>
+
+      <!-- s2: 二、那个一直在兜的圈 (45.056 → 93.696) -->
+      <section
+        id="segment-s2"
+        class="clip segment"
+        data-segment-id="s2"
+        data-start="47.16"
+        data-duration="51.144"
+        data-track-index="1"
+        style="position:absolute; width:1920px; height:1080px;"
+      >
+        <audio id="audio-s2" class="clip" src="../audio/s2.wav"
+               data-start="47.16" data-duration="51.144" data-track-index="2"></audio>
+
+        <div class="scene-label" id="s2-label">Part II</div>
+        <div class="main-title" id="s2-title" style="font-size:52px; margin-bottom:48px;">The Loop That Never Stops</div>
+        <div class="cycle-row" id="s2-cycle">
+          <div class="cycle-node" id="s2-n1">
+            <div class="cycle-box operator">Operators<br>get bored</div>
+            <div class="cycle-year">Every era</div>
+          </div>
+          <div class="cycle-arrow">→</div>
+          <div class="cycle-node" id="s2-n2">
+            <div class="cycle-box builder">Invent tools<br>hand off repetition</div>
+            <div class="cycle-year">1950s–1980s</div>
+          </div>
+          <div class="cycle-arrow">→</div>
+          <div class="cycle-node" id="s2-n3">
+            <div class="cycle-box builder">Become<br>builders</div>
+            <div class="cycle-year">Upgrade</div>
+          </div>
+          <div class="cycle-arrow">→</div>
+          <div class="cycle-node" id="s2-n4">
+            <div class="cycle-box ai">New operators<br>pour in</div>
+            <div class="cycle-year">Next wave</div>
+          </div>
+          <div class="cycle-arrow" style="color:#f0883e;">↺</div>
+        </div>
+      </section>
+
+      <!-- s3: 三、IBM的那把刀 (93.696 → 141.291) -->
+      <section
+        id="segment-s3"
+        class="clip segment"
+        data-segment-id="s3"
+        data-start="98.304"
+        data-duration="51.816"
+        data-track-index="1"
+        style="position:absolute; width:1920px; height:1080px;"
+      >
+        <audio id="audio-s3" class="clip" src="../audio/s3.wav"
+               data-start="98.304" data-duration="51.816" data-track-index="2"></audio>
+
+        <div class="scene-label" id="s3-label">Part III</div>
+        <div class="main-title" id="s3-title">IBM's Knife, 1969</div>
+        <div class="subtitle" id="s3-sub" style="margin-bottom:56px;">Software unbundled from hardware — a historical accident</div>
+        <div class="equation" id="s3-eq">
+          <span class="eq-term">Programmer</span>
+          <span class="eq-op">=</span>
+          <span class="eq-wrong">Someone who writes code</span>
+        </div>
+        <div style="margin-top:40px; font-size:26px; color:#8b949e; text-align:center;" id="s3-note">
+          This equation is what we need to shatter.
+        </div>
+      </section>
+
+      <!-- s4: 四、互联网与那些定义世界的人 (141.291 → 205.099) -->
+      <section
+        id="segment-s4"
+        class="clip segment"
+        data-segment-id="s4"
+        data-start="150.12"
+        data-duration="56.184"
+        data-track-index="1"
+        style="position:absolute; width:1920px; height:1080px;"
+      >
+        <audio id="audio-s4" class="clip" src="../audio/s4.wav"
+               data-start="150.12" data-duration="56.184" data-track-index="2"></audio>
+
+        <div class="scene-label" id="s4-label">Part IV</div>
+        <div class="main-title" id="s4-title" style="font-size:48px; margin-bottom:40px;">Those Who Defined the World</div>
+        <div class="timeline-container" id="s4-timeline">
+          <div class="timeline-item" id="s4-t1">
+            <div class="timeline-year">1975</div>
+            <div class="timeline-dot"></div>
+            <div class="timeline-text"><span class="highlight">Gates</span> — "Software, not hardware, is the value layer"</div>
+          </div>
+          <div class="timeline-item" id="s4-t2">
+            <div class="timeline-year">1998</div>
+            <div class="timeline-dot"></div>
+            <div class="timeline-text"><span class="highlight">Page &amp; Brin</span> — "Search is a graph theory problem"</div>
+          </div>
+          <div class="timeline-item" id="s4-t3">
+            <div class="timeline-year">2006</div>
+            <div class="timeline-dot"></div>
+            <div class="timeline-text"><span class="highlight">Bezos</span> — "Our own infrastructure IS the product"</div>
+          </div>
+          <div class="timeline-item" id="s4-t4">
+            <div class="timeline-year">2008</div>
+            <div class="timeline-dot"></div>
+            <div class="timeline-text"><span class="highlight">Satoshi</span> — "Trust can be replaced by mathematics"</div>
+          </div>
+          <div class="timeline-item" id="s4-t5">
+            <div class="timeline-year">2022</div>
+            <div class="timeline-dot"></div>
+            <div class="timeline-text"><span class="highlight">ChatGPT</span> — 1 million users in 5 days</div>
+          </div>
+        </div>
+        <div style="margin-top:36px; font-size:26px; color:#58a6ff; text-align:center;" id="s4-footer">
+          Not "someone who writes code" — someone who answered: <em>what can software do?</em>
+        </div>
+      </section>
+
+      <!-- s5: 五、护城河的消失 (205.099 → 240.576) -->
+      <section
+        id="segment-s5"
+        class="clip segment"
+        data-segment-id="s5"
+        data-start="206.304"
+        data-duration="38.544"
+        data-track-index="1"
+        style="position:absolute; width:1920px; height:1080px;"
+      >
+        <audio id="audio-s5" class="clip" src="../audio/s5.wav"
+               data-start="206.304" data-duration="38.544" data-track-index="2"></audio>
+
+        <div class="scene-label" id="s5-label">Part V</div>
+        <div class="main-title" id="s5-title">The Moat Is Gone</div>
+        <div class="two-col" id="s5-cols" style="margin-top:60px;">
+          <div class="col" id="s5-wrong">
+            <div class="col-title" style="color:#f85149;">Wrong Question</div>
+            <div class="col-item">AI vs humans — who codes faster?</div>
+            <div class="col-item">AI vs humans — who codes cheaper?</div>
+            <div class="col-item" style="color:#f85149; font-weight:600;">→ Conclusion: humans lose</div>
+          </div>
+          <div class="col" id="s5-right">
+            <div class="col-title" style="color:#3fb950;">Right Question</div>
+            <div class="col-item">What is worth building?</div>
+            <div class="col-item">The door "can write code" has perished.</div>
+            <div class="col-item" style="color:#3fb950; font-weight:600;">→ The question behind it survives.</div>
+          </div>
+        </div>
+      </section>
+
     </div>
 
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
-      tl.from("#s1-title",     { opacity: 0, y: 40, duration: 0.4, ease: "power3.out" }, 0);
-      tl.from("#s1-narration", { opacity: 0, y: 20, duration: 0.4, ease: "power3.out" }, 0.15);
+
+      // s1 (start=0)
+      tl.from("#s1-label", { opacity: 0, y: -20, duration: 0.5, ease: "power3.out" }, 0.2);
+      tl.from("#s1-title", { opacity: 0, y: 40,  duration: 0.6, ease: "power3.out" }, 0.5);
+      tl.from("#s1-sub",   { opacity: 0, y: 20,  duration: 0.5, ease: "power3.out" }, 0.9);
+      tl.from("#s1-ps",    { opacity: 0, y: 30,  duration: 0.6, ease: "power3.out" }, 1.4);
+
+      // s2 (start=45.056)
+      tl.from("#s2-label", { opacity: 0, y: -20, duration: 0.5, ease: "power3.out" }, 47.4);
+      tl.from("#s2-title", { opacity: 0, y: 40,  duration: 0.6, ease: "power3.out" }, 47.7);
+      tl.from("#s2-n1",    { opacity: 0, x: -40, duration: 0.5, ease: "power2.out" }, 48.3);
+      tl.from("#s2-n2",    { opacity: 0, x: -40, duration: 0.5, ease: "power2.out" }, 48.8);
+      tl.from("#s2-n3",    { opacity: 0, x: -40, duration: 0.5, ease: "power2.out" }, 49.3);
+      tl.from("#s2-n4",    { opacity: 0, x: -40, duration: 0.5, ease: "power2.out" }, 49.8);
+
+      // s3 (start=93.696)
+      tl.from("#s3-label", { opacity: 0, y: -20, duration: 0.5, ease: "power3.out" }, 98.5);
+      tl.from("#s3-title", { opacity: 0, y: 40,  duration: 0.6, ease: "power3.out" }, 98.8);
+      tl.from("#s3-sub",   { opacity: 0,          duration: 0.5, ease: "power3.out" }, 99.4);
+      tl.from("#s3-eq",    { opacity: 0, scale: 0.85, duration: 0.7, ease: "back.out(1.4)" }, 100.1);
+      tl.from("#s3-note",  { opacity: 0, y: 20,  duration: 0.5, ease: "power3.out" }, 101.1);
+
+      // s4 (start=141.291)
+      tl.from("#s4-label",  { opacity: 0, y: -20, duration: 0.5, ease: "power3.out" }, 150.4);
+      tl.from("#s4-title",  { opacity: 0, y: 40,  duration: 0.6, ease: "power3.out" }, 150.7);
+      tl.from("#s4-t1",     { opacity: 0, x: -50, duration: 0.5, ease: "power2.out" }, 151.4);
+      tl.from("#s4-t2",     { opacity: 0, x: -50, duration: 0.5, ease: "power2.out" }, 152.4);
+      tl.from("#s4-t3",     { opacity: 0, x: -50, duration: 0.5, ease: "power2.out" }, 153.4);
+      tl.from("#s4-t4",     { opacity: 0, x: -50, duration: 0.5, ease: "power2.out" }, 154.4);
+      tl.from("#s4-t5",     { opacity: 0, x: -50, duration: 0.5, ease: "power2.out" }, 155.4);
+      tl.from("#s4-footer", { opacity: 0, y: 20,  duration: 0.6, ease: "power3.out" }, 156.9);
+
+      // s5 (start=205.099)
+      tl.from("#s5-label", { opacity: 0, y: -20, duration: 0.5, ease: "power3.out" }, 206.5);
+      tl.from("#s5-title", { opacity: 0, y: 40,  duration: 0.6, ease: "power3.out" }, 206.8);
+      tl.from("#s5-wrong", { opacity: 0, x: -50, duration: 0.6, ease: "power2.out" }, 207.6);
+      tl.from("#s5-right", { opacity: 0, x:  50, duration: 0.6, ease: "power2.out" }, 208.1);
+
       window.__timelines["main"] = tl;
       window.__hfGSAP = tl;
     </script>
