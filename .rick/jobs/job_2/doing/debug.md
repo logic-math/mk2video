@@ -1,3 +1,29 @@
+## task2: 编写双平台兼容的 SKILL.md 主索引
+
+**分析过程 (Analysis)**:
+- 阅读了 `.rick/skills/mk2video_workflow.md` 的完整内容（首次生成5步、局部修改4步、工具依赖、关键约束）
+- 确认 `skills/mk2video/SKILL.md` 为 task1 创建的占位文件，需要填充完整内容
+- 兼容策略：使用 Claude Code 完整 frontmatter（name/version/description/allowed-tools），Codex 读取时只取 name/description，忽略未知字段
+
+**实现步骤 (Implementation)**:
+1. 写入 `skills/mk2video/SKILL.md`：完整 YAML frontmatter + 概述（含3处 references/ 引用）+ 首次生成流程（5步）+ 局部修改流程（4步）+ 工具依赖表格（含 scripts/duration_check.py）+ 关键约束
+2. 将 `.rick/skills/mk2video_workflow.md` 内容替换为一行重定向说明
+
+**遇到的问题 (Issues)**:
+- 无
+
+**验证结果 (Verification)**:
+- 测试命令：`head -10 skills/mk2video/SKILL.md && grep -c "references/" skills/mk2video/SKILL.md && grep "scripts/duration_check.py" skills/mk2video/SKILL.md && grep -c "##" skills/mk2video/SKILL.md && cat .rick/skills/mk2video_workflow.md`
+- 测试输出：
+  ```
+  frontmatter 完整（name/version/description/allowed-tools）
+  references/ 引用次数：5（≥3）
+  scripts/duration_check.py 出现3次
+  ## 标题数：6（≥4）
+  .rick/skills/mk2video_workflow.md 包含重定向说明
+  ```
+- 结论：✅ 通过
+
 ## task1: 搭建 skills/mk2video/ 目录骨架
 
 **分析过程 (Analysis)**:
